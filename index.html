@@ -1,0 +1,1143 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#0f1923">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="MedService">
+<title>MedService — Présentation des Malades</title>
+<link rel="manifest" href="manifest.json">
+
+<!-- QR Code lib -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
+<style>
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,300;0,400;0,600;0,700;1,300&family=IBM+Plex+Mono:wght@400;600&display=swap');
+
+:root {
+  --bg:        #0f1923;
+  --bg2:       #162030;
+  --bg3:       #1c2a3a;
+  --card:      #1e2d3d;
+  --border:    #2a3f54;
+  --accent:    #00b4d8;
+  --accent2:   #0077b6;
+  --gold:      #f4a261;
+  --text:      #e8edf2;
+  --muted:     #7a9ab5;
+  --homme:     #2196f3;
+  --homme-d:   #1565c0;
+  --homme-bg:  #0d1e35;
+  --femme:     #e91e8c;
+  --femme-d:   #880e4f;
+  --femme-bg:  #2a0d1e;
+  --green:     #00e5a0;
+  --green-bg:  #002a1e;
+  --orange:    #ffb347;
+  --orange-bg: #2a1a00;
+  --red:       #ff4757;
+  --red-bg:    #2a0a0a;
+  --shadow:    0 4px 24px rgba(0,0,0,0.4);
+  --r:         10px;
+}
+
+* { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+
+html, body {
+  height:100%; overflow:hidden;
+  font-family: 'IBM Plex Sans', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  font-size: 15px;
+}
+
+/* ===== LOCK SCREEN ===== */
+#lockScreen {
+  position: fixed; inset:0; z-index:999;
+  background: linear-gradient(135deg, #0a1628 0%, #0f2040 50%, #0a1628 100%);
+  display: flex; align-items: center; justify-content: center;
+  flex-direction: column;
+}
+.lock-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  padding: 40px 32px;
+  width: 90%; max-width: 360px;
+  text-align: center;
+  box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+  animation: fadeUp 0.4s ease;
+}
+@keyframes fadeUp { from{transform:translateY(20px);opacity:0} to{transform:translateY(0);opacity:1} }
+
+.lock-icon { font-size: 48px; margin-bottom: 16px; }
+.lock-title { font-size: 22px; font-weight: 700; color: var(--accent); margin-bottom: 4px; }
+.lock-sub { font-size: 13px; color: var(--muted); margin-bottom: 28px; }
+
+.pin-dots { display:flex; gap:12px; justify-content:center; margin-bottom:24px; }
+.pin-dot {
+  width:14px; height:14px; border-radius:50%;
+  border: 2px solid var(--border);
+  transition: all 0.2s;
+}
+.pin-dot.filled { background: var(--accent); border-color: var(--accent); }
+
+.pin-grid {
+  display:grid; grid-template-columns: repeat(3, 1fr); gap:10px;
+}
+.pin-btn {
+  background: var(--bg3); border: 1px solid var(--border);
+  border-radius: 12px; padding: 16px; font-size: 20px; font-weight: 600;
+  color: var(--text); cursor: pointer; transition: all 0.1s;
+  font-family: 'IBM Plex Mono', monospace;
+}
+.pin-btn:active { background: var(--accent); transform:scale(0.95); }
+.pin-btn.del { font-size: 16px; color: var(--muted); }
+.pin-error { color: var(--red); font-size: 13px; margin-top:12px; min-height:20px; }
+
+/* ===== SETUP SCREEN ===== */
+#setupScreen {
+  position:fixed; inset:0; z-index:998;
+  background: var(--bg);
+  display:none; flex-direction:column;
+  overflow-y:auto;
+}
+.setup-header {
+  background: var(--bg2);
+  padding: 20px 20px 16px;
+  border-bottom: 1px solid var(--border);
+  text-align:center;
+}
+.setup-header h1 { font-size:20px; font-weight:700; color:var(--accent); }
+.setup-header p { font-size:13px; color:var(--muted); margin-top:4px; }
+.setup-body { padding: 20px; max-width:500px; margin:0 auto; }
+
+.setup-step {
+  background: var(--card); border: 1px solid var(--border);
+  border-radius: var(--r); padding: 20px; margin-bottom:16px;
+}
+.setup-step h3 { font-size:15px; font-weight:600; color:var(--accent); margin-bottom:12px; display:flex;align-items:center;gap:8px; }
+.setup-step p { font-size:13px; color:var(--muted); margin-bottom:12px; line-height:1.6; }
+
+.inp { width:100%; background:var(--bg2); border:1px solid var(--border);
+  border-radius:8px; padding:10px 14px; color:var(--text); font-size:15px;
+  font-family:'IBM Plex Sans',sans-serif; outline:none; transition: border-color 0.2s; }
+.inp:focus { border-color:var(--accent); }
+.inp-row { display:flex; gap:8px; }
+.inp-row .inp { flex:1; }
+
+.btn { padding:10px 20px; border-radius:8px; border:none; font-size:14px;
+  font-weight:600; cursor:pointer; transition:all 0.15s; font-family:'IBM Plex Sans',sans-serif; }
+.btn-accent { background:var(--accent); color:#000; }
+.btn-accent:active { opacity:0.8; transform:scale(0.98); }
+.btn-ghost { background:var(--bg3); color:var(--muted); border:1px solid var(--border); }
+.btn-full { width:100%; padding:14px; font-size:16px; }
+.btn-danger { background:var(--red-bg); color:var(--red); border:1px solid var(--red); }
+
+.code-block {
+  background: var(--bg); border:1px solid var(--border); border-radius:8px;
+  padding:10px 14px; font-family:'IBM Plex Mono',monospace; font-size:12px;
+  color:var(--accent); word-break:break-all; margin:8px 0;
+}
+.copy-btn { font-size:12px; padding:5px 12px; }
+
+/* ===== MAIN APP ===== */
+#app { height:100%; display:flex; flex-direction:column; }
+
+/* HEADER */
+.app-header {
+  background: var(--bg2);
+  border-bottom: 1px solid var(--border);
+  padding: 0 16px;
+  display:flex; align-items:center; justify-content:space-between;
+  height:56px; flex-shrink:0;
+}
+.app-title { font-size:16px; font-weight:700; color:var(--accent); letter-spacing:0.02em; }
+.app-service { font-size:11px; color:var(--muted); font-family:'IBM Plex Mono',monospace; }
+.header-actions { display:flex; gap:8px; }
+.icon-btn {
+  background:var(--bg3); border:1px solid var(--border);
+  border-radius:8px; padding:7px 10px; font-size:16px;
+  cursor:pointer; transition:all 0.15s; color:var(--text);
+}
+.icon-btn:active { background:var(--border); }
+
+/* SYNC INDICATOR */
+.sync-bar {
+  background: var(--bg3); border-bottom:1px solid var(--border);
+  padding: 5px 16px; display:flex; align-items:center; gap:8px;
+  font-size:11px; color:var(--muted); font-family:'IBM Plex Mono',monospace;
+  flex-shrink:0;
+}
+.sync-dot { width:7px; height:7px; border-radius:50%; background:var(--muted); flex-shrink:0; }
+.sync-dot.online { background:var(--green); animation: pulse 2s infinite; }
+.sync-dot.syncing { background:var(--orange); }
+@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+.sync-text { flex:1; }
+.resident-chip {
+  background:var(--bg2); border:1px solid var(--border);
+  border-radius:20px; padding:3px 10px; font-size:11px;
+  color:var(--gold); cursor:pointer;
+}
+
+/* TABS */
+.tabs {
+  display:flex; background:var(--bg2); border-bottom:1px solid var(--border);
+  flex-shrink:0;
+}
+.tab {
+  flex:1; padding:12px 8px; text-align:center;
+  font-size:14px; font-weight:600; cursor:pointer;
+  border-bottom:3px solid transparent; transition:all 0.2s;
+  display:flex; align-items:center; justify-content:center; gap:6px;
+}
+.tab.homme { color:var(--homme); }
+.tab.homme.active { border-bottom-color:var(--homme); background:rgba(33,150,243,0.08); }
+.tab.femme { color:var(--femme); }
+.tab.femme.active { border-bottom-color:var(--femme); background:rgba(233,30,140,0.08); }
+
+/* STATS */
+.stats-row {
+  display:flex; gap:8px; padding:10px 12px;
+  background:var(--bg2); border-bottom:1px solid var(--border);
+  flex-shrink:0; overflow-x:auto; scrollbar-width:none;
+}
+.stats-row::-webkit-scrollbar { display:none; }
+.stat-chip {
+  display:flex; align-items:center; gap:5px;
+  background:var(--bg3); border:1px solid var(--border);
+  border-radius:20px; padding:4px 10px; white-space:nowrap;
+  font-size:11px; font-family:'IBM Plex Mono',monospace; font-weight:600;
+  flex-shrink:0;
+}
+.sdot { width:6px; height:6px; border-radius:50%; }
+
+/* SCROLL CONTENT */
+.scroll-content {
+  flex:1; overflow-y:auto; padding:12px;
+  -webkit-overflow-scrolling:touch;
+}
+
+/* ROOMS GRID */
+.rooms-grid {
+  display:grid; grid-template-columns: repeat(2, 1fr); gap:10px;
+}
+
+/* ROOM CARD */
+.room-card {
+  background:var(--card); border-radius:var(--r);
+  border:1px solid var(--border); overflow:hidden;
+  transition: transform 0.1s;
+}
+.room-card:active { transform:scale(0.98); }
+.room-hdr {
+  padding:8px 12px; display:flex;
+  align-items:center; justify-content:space-between;
+}
+.room-hdr.homme { background: linear-gradient(135deg, var(--homme-d), var(--homme)); }
+.room-hdr.femme  { background: linear-gradient(135deg, var(--femme-d), var(--femme)); }
+.room-num { font-family:'IBM Plex Mono',monospace; font-size:13px; font-weight:600; color:#fff; }
+.room-occ { font-size:10px; color:rgba(255,255,255,0.75); }
+
+.beds { padding:8px; display:flex; flex-direction:column; gap:6px; }
+.bed {
+  border-radius:7px; padding:8px 10px; cursor:pointer;
+  border:1px solid transparent; transition:all 0.15s;
+  min-height:52px;
+}
+.bed.occupied.homme { background:var(--homme-bg); border-color:rgba(33,150,243,0.35); }
+.bed.occupied.femme  { background:var(--femme-bg);  border-color:rgba(233,30,140,0.35); }
+.bed.empty { background:var(--bg3); border:1px dashed var(--border); }
+.bed:active { opacity:0.7; }
+
+.bed-top { display:flex; align-items:center; justify-content:space-between; margin-bottom:2px; }
+.bed-label { font-family:'IBM Plex Mono',monospace; font-size:10px; color:var(--muted); font-weight:600; }
+.bed-status { width:7px; height:7px; border-radius:50%; }
+
+.bed-name { font-size:13px; font-weight:600; line-height:1.2; }
+.bed-info { font-size:11px; color:var(--muted); font-family:'IBM Plex Mono',monospace; }
+.bed-diag { font-size:11px; color:var(--muted); font-style:italic; margin-top:2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.bed-empty-lbl { font-size:12px; color:var(--muted); text-align:center; padding:4px 0; }
+
+/* LIVE BADGE */
+.live-badge {
+  font-size:9px; font-family:'IBM Plex Mono',monospace; font-weight:600;
+  background:var(--green-bg); color:var(--green); border:1px solid var(--green);
+  border-radius:10px; padding:1px 6px; margin-left:4px;
+}
+
+/* ===== DRAWER / MODAL ===== */
+.overlay {
+  position:fixed; inset:0; background:rgba(0,0,0,0.6);
+  z-index:500; display:none; align-items:flex-end;
+}
+.overlay.active { display:flex; }
+
+.drawer {
+  background:var(--bg2); width:100%; max-height:92vh;
+  border-radius:20px 20px 0 0; overflow-y:auto;
+  -webkit-overflow-scrolling:touch;
+  animation: slideUp 0.25s ease;
+  border-top:1px solid var(--border);
+}
+@keyframes slideUp { from{transform:translateY(100%)} to{transform:translateY(0)} }
+
+.drawer-handle { width:40px; height:4px; background:var(--border); border-radius:2px; margin:12px auto 0; }
+.drawer-header {
+  padding:16px 20px 12px; display:flex; align-items:center; justify-content:space-between;
+  border-bottom:1px solid var(--border); position:sticky; top:0; background:var(--bg2); z-index:1;
+}
+.drawer-title { font-size:17px; font-weight:700; }
+.drawer-close { background:var(--bg3); border:1px solid var(--border); border-radius:8px; padding:6px 10px; font-size:14px; cursor:pointer; color:var(--muted); }
+
+.drawer-body { padding:16px 20px; }
+
+/* FORM */
+.fg { display:flex; flex-direction:column; gap:4px; margin-bottom:12px; }
+.fg label { font-size:11px; font-weight:600; color:var(--muted); text-transform:uppercase; letter-spacing:0.06em; font-family:'IBM Plex Mono',monospace; }
+.fg-row { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+textarea.inp { min-height:72px; resize:none; }
+
+/* STATUS PILLS */
+.status-row { display:flex; gap:8px; flex-wrap:wrap; }
+.spill {
+  padding:6px 14px; border-radius:20px; font-size:12px; font-weight:600;
+  border:2px solid var(--border); color:var(--muted); cursor:pointer;
+  font-family:'IBM Plex Mono',monospace; transition:all 0.15s;
+}
+.spill[data-s="stable"].sel    { background:var(--green-bg); border-color:var(--green); color:var(--green); }
+.spill[data-s="surv"].sel      { background:var(--orange-bg); border-color:var(--orange); color:var(--orange); }
+.spill[data-s="critique"].sel  { background:var(--red-bg); border-color:var(--red); color:var(--red); }
+
+/* EVOLUTIONS */
+.evol-section { margin-top:16px; }
+.evol-hdr { font-size:12px; font-weight:600; color:var(--muted); text-transform:uppercase; letter-spacing:0.06em; font-family:'IBM Plex Mono',monospace; margin-bottom:10px; }
+.evol-list { display:flex; flex-direction:column; gap:8px; margin-bottom:12px; }
+.evol-item {
+  background:var(--bg3); border-radius:8px; padding:10px 12px;
+  border-left:3px solid var(--accent);
+}
+.evol-meta { display:flex; justify-content:space-between; align-items:center; margin-bottom:5px; }
+.evol-date { font-family:'IBM Plex Mono',monospace; font-size:10px; color:var(--muted); }
+.evol-res  { font-family:'IBM Plex Mono',monospace; font-size:10px; color:var(--gold); }
+.evol-txt  { font-size:13px; line-height:1.5; color:var(--text); }
+.evol-del-btn { background:none; border:none; color:var(--muted); font-size:13px; cursor:pointer; padding:2px 5px; border-radius:4px; }
+.evol-del-btn:active { background:var(--red-bg); color:var(--red); }
+
+.evol-add-row { display:flex; gap:8px; align-items:flex-end; }
+.evol-add-row textarea { flex:1; min-height:56px; }
+
+/* DRAWER FOOTER */
+.drawer-footer {
+  display:flex; gap:8px; padding:12px 20px 24px;
+  position:sticky; bottom:0; background:var(--bg2); border-top:1px solid var(--border);
+}
+
+/* QR MODAL (center) */
+.overlay.center { align-items:center; justify-content:center; padding:20px; }
+.qr-card {
+  background:var(--card); border-radius:16px; padding:28px 24px;
+  width:100%; max-width:340px; text-align:center;
+  border:1px solid var(--border); box-shadow:var(--shadow);
+  animation: fadeUp 0.2s ease;
+}
+.qr-card h3 { font-size:17px; font-weight:700; margin-bottom:4px; color:var(--accent); }
+.qr-card p  { font-size:12px; color:var(--muted); margin-bottom:16px; }
+#qrContainer { display:flex; justify-content:center; margin-bottom:16px; }
+#qrContainer canvas, #qrContainer img { border-radius:8px; }
+.qr-url { background:var(--bg2); border:1px solid var(--border); border-radius:8px; padding:8px 12px; font-family:'IBM Plex Mono',monospace; font-size:11px; color:var(--accent); word-break:break-all; margin-bottom:12px; }
+
+/* SETUP BADGE */
+.badge-warning {
+  background:var(--orange-bg); border:1px solid var(--orange);
+  border-radius:8px; padding:10px 14px; font-size:12px;
+  color:var(--orange); margin-bottom:12px; line-height:1.6;
+}
+.badge-success {
+  background:var(--green-bg); border:1px solid var(--green);
+  border-radius:8px; padding:10px 14px; font-size:12px;
+  color:var(--green); margin-bottom:12px; line-height:1.6;
+}
+
+/* EMPTY STATE */
+.empty-state { text-align:center; padding:32px 20px; color:var(--muted); }
+.empty-state .e-icon { font-size:40px; margin-bottom:12px; }
+.empty-state p { font-size:13px; }
+
+/* SCROLLBAR */
+::-webkit-scrollbar { width:4px; }
+::-webkit-scrollbar-track { background:transparent; }
+::-webkit-scrollbar-thumb { background:var(--border); border-radius:2px; }
+</style>
+</head>
+<body>
+
+<!-- ===== LOCK SCREEN ===== -->
+<div id="lockScreen">
+  <div class="lock-card">
+    <div class="lock-icon">🏥</div>
+    <div class="lock-title">MedService</div>
+    <div class="lock-sub">Présentation des Malades<br>Saisir le code d'accès</div>
+    <div class="pin-dots" id="pinDots">
+      <div class="pin-dot" id="d0"></div>
+      <div class="pin-dot" id="d1"></div>
+      <div class="pin-dot" id="d2"></div>
+      <div class="pin-dot" id="d3"></div>
+    </div>
+    <div class="pin-grid">
+      <button class="pin-btn" onclick="pinPress('1')">1</button>
+      <button class="pin-btn" onclick="pinPress('2')">2</button>
+      <button class="pin-btn" onclick="pinPress('3')">3</button>
+      <button class="pin-btn" onclick="pinPress('4')">4</button>
+      <button class="pin-btn" onclick="pinPress('5')">5</button>
+      <button class="pin-btn" onclick="pinPress('6')">6</button>
+      <button class="pin-btn" onclick="pinPress('7')">7</button>
+      <button class="pin-btn" onclick="pinPress('8')">8</button>
+      <button class="pin-btn" onclick="pinPress('9')">9</button>
+      <button class="pin-btn" onclick="pinPress('')"></button>
+      <button class="pin-btn" onclick="pinPress('0')">0</button>
+      <button class="pin-btn del" onclick="pinDel()">⌫</button>
+    </div>
+    <div class="pin-error" id="pinError"></div>
+    <div style="margin-top:16px">
+      <button class="btn btn-ghost" style="font-size:12px;padding:6px 16px" onclick="showSetup()">⚙️ Première configuration</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== SETUP SCREEN ===== -->
+<div id="setupScreen">
+  <div class="setup-header">
+    <h1>⚙️ Configuration</h1>
+    <p>Connecter Supabase pour la synchronisation</p>
+  </div>
+  <div class="setup-body">
+
+    <div class="setup-step">
+      <h3>📋 Étape 1 — Créer un compte Supabase</h3>
+      <p>Supabase est <strong>gratuit</strong>, pas de carte bancaire requise.</p>
+      <ol style="font-size:13px;color:var(--muted);line-height:2;padding-left:18px">
+        <li>Aller sur <strong style="color:var(--accent)">supabase.com</strong></li>
+        <li>Cliquer <em>Start for free</em> → se connecter avec Google</li>
+        <li>Créer un projet (nom: <em>medservice</em>, région: choisir Europe)</li>
+        <li>Attendre ~2 min que le projet démarre</li>
+      </ol>
+    </div>
+
+    <div class="setup-step">
+      <h3>🔑 Étape 2 — Récupérer les clés</h3>
+      <p>Dans votre projet Supabase → <strong>Settings → API</strong></p>
+      <p>Copier :</p>
+      <div class="fg">
+        <label>Project URL</label>
+        <div class="inp-row">
+          <input class="inp" id="cfgUrl" placeholder="https://xxxxx.supabase.co" type="url">
+        </div>
+      </div>
+      <div class="fg">
+        <label>Anon/Public Key</label>
+        <input class="inp" id="cfgKey" placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...">
+      </div>
+    </div>
+
+    <div class="setup-step">
+      <h3>🗃️ Étape 3 — Créer la table</h3>
+      <p>Dans Supabase → <strong>SQL Editor</strong> → coller ce code → Run :</p>
+      <div class="code-block" id="sqlCode">create table if not exists patients (
+  id text primary key,
+  side text not null,
+  room int not null,
+  bed int not null,
+  data jsonb,
+  updated_at timestamptz default now()
+);
+alter table patients enable row level security;
+create policy "public_all" on patients for all using (true) with check (true);
+create or replace function notify_patients()
+returns trigger language plpgsql as $$
+begin perform pg_notify('patients_change', row_to_json(new)::text); return new; end;$$;
+drop trigger if exists on_patient_change on patients;
+create trigger on_patient_change after insert or update or delete on patients
+for each row execute procedure notify_patients();</div>
+      <button class="btn btn-ghost copy-btn" onclick="copySql()">📋 Copier le SQL</button>
+    </div>
+
+    <div class="setup-step">
+      <h3>🔒 Étape 4 — Code d'accès & Service</h3>
+      <div class="fg">
+        <label>Code PIN (4 chiffres)</label>
+        <input class="inp" id="cfgPin" placeholder="ex: 1234" maxlength="4" type="number">
+      </div>
+      <div class="fg">
+        <label>Nom du service</label>
+        <input class="inp" id="cfgService" placeholder="ex: Médecine Interne — CHU">
+      </div>
+    </div>
+
+    <div class="badge-warning">
+      ⚠️ Ces informations sont stockées localement sur cet appareil. Répéter la configuration sur chaque téléphone en partageant le même URL Supabase et le même PIN.
+    </div>
+
+    <button class="btn btn-accent btn-full" onclick="saveSetup()">✅ Terminer la configuration</button>
+    <button class="btn btn-ghost btn-full" style="margin-top:8px" onclick="cancelSetup()">Annuler</button>
+  </div>
+</div>
+
+<!-- ===== MAIN APP ===== -->
+<div id="app" style="display:none">
+
+  <!-- HEADER -->
+  <div class="app-header">
+    <div>
+      <div class="app-title">🏥 MedService <span class="live-badge">LIVE</span></div>
+      <div class="app-service" id="appService">—</div>
+    </div>
+    <div class="header-actions">
+      <div class="icon-btn" onclick="showQR()">📱</div>
+      <div class="icon-btn" onclick="showSetup()">⚙️</div>
+    </div>
+  </div>
+
+  <!-- SYNC BAR -->
+  <div class="sync-bar">
+    <div class="sync-dot" id="syncDot"></div>
+    <span class="sync-text" id="syncText">Connexion…</span>
+    <div class="resident-chip" onclick="openResidentDrawer()">👨‍⚕️ <span id="residentLabel">Définir résident</span></div>
+  </div>
+
+  <!-- TABS -->
+  <div class="tabs">
+    <div class="tab homme active" id="tabH" onclick="switchTab('homme')">♂ Hommes</div>
+    <div class="tab femme"        id="tabF" onclick="switchTab('femme')">♀ Femmes</div>
+  </div>
+
+  <!-- STATS -->
+  <div class="stats-row" id="statsRow"></div>
+
+  <!-- CONTENT -->
+  <div class="scroll-content" id="scrollContent"></div>
+</div>
+
+<!-- ===== PATIENT DRAWER ===== -->
+<div class="overlay" id="patOverlay" onclick="overlayClose(event,'patOverlay')">
+  <div class="drawer" id="patDrawer">
+    <div class="drawer-handle"></div>
+    <div class="drawer-header">
+      <span class="drawer-title" id="patTitle">Fiche Patient</span>
+      <button class="drawer-close" onclick="closeDrawer('patOverlay')">✕</button>
+    </div>
+    <div class="drawer-body">
+      <div class="fg-row">
+        <div class="fg" style="grid-column:1/-1">
+          <label>Nom & Prénom</label>
+          <input class="inp" id="fNom" placeholder="BENALI Mohamed">
+        </div>
+        <div class="fg">
+          <label>Âge</label>
+          <input class="inp" id="fAge" type="number" placeholder="45">
+        </div>
+        <div class="fg">
+          <label>N° Dossier</label>
+          <input class="inp" id="fDossier" placeholder="2024/001">
+        </div>
+        <div class="fg" style="grid-column:1/-1">
+          <label>Diagnostic</label>
+          <input class="inp" id="fDiag" placeholder="Pneumonie bactérienne">
+        </div>
+        <div class="fg" style="grid-column:1/-1">
+          <label>Antécédents</label>
+          <textarea class="inp" id="fAtcd" placeholder="HTA, Diabète…"></textarea>
+        </div>
+        <div class="fg">
+          <label>Admission</label>
+          <input class="inp" id="fAdmission" type="date">
+        </div>
+        <div class="fg">
+          <label>Statut</label>
+          <div class="status-row">
+            <div class="spill sel" data-s="stable"   onclick="setSt('stable')">✅ Stable</div>
+            <div class="spill"    data-s="surv"     onclick="setSt('surv')">⚠️ Surv.</div>
+            <div class="spill"    data-s="critique" onclick="setSt('critique')">🔴 Critique</div>
+          </div>
+        </div>
+        <div class="fg" style="grid-column:1/-1">
+          <label>Traitement</label>
+          <textarea class="inp" id="fTrait" placeholder="Amoxicilline 1g x3/j…"></textarea>
+        </div>
+      </div>
+
+      <div class="evol-section">
+        <div class="evol-hdr">📋 Évolution journalière</div>
+        <div class="evol-list" id="evolList"></div>
+        <div class="evol-add-row">
+          <textarea class="inp" id="evolTxt" placeholder="Évolution du jour…"></textarea>
+          <button class="btn btn-accent" onclick="addEvol()" style="white-space:nowrap">+ Ajouter</button>
+        </div>
+      </div>
+    </div>
+    <div class="drawer-footer">
+      <button class="btn btn-danger" id="delPatBtn" onclick="deletePat()">🗑 Libérer</button>
+      <button class="btn btn-ghost" style="flex:1" onclick="closeDrawer('patOverlay')">Annuler</button>
+      <button class="btn btn-accent" style="flex:1" onclick="savePat()">💾 Enregistrer</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== RESIDENT DRAWER ===== -->
+<div class="overlay" id="resOverlay" onclick="overlayClose(event,'resOverlay')">
+  <div class="drawer">
+    <div class="drawer-handle"></div>
+    <div class="drawer-header">
+      <span class="drawer-title">👨‍⚕️ Résident de garde</span>
+      <button class="drawer-close" onclick="closeDrawer('resOverlay')">✕</button>
+    </div>
+    <div class="drawer-body">
+      <div class="fg">
+        <label>Nom du résident</label>
+        <input class="inp" id="resName" placeholder="Dr. XXXXXXX">
+      </div>
+      <button class="btn btn-accent btn-full" onclick="saveResident()">Valider</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== QR OVERLAY ===== -->
+<div class="overlay center" id="qrOverlay" onclick="overlayClose(event,'qrOverlay')">
+  <div class="qr-card">
+    <h3>📱 Scanner pour accéder</h3>
+    <p>Afficher ce QR dans le service<br>pour installer l'appli sur un autre téléphone</p>
+    <div id="qrContainer"></div>
+    <div class="qr-url" id="qrUrl"></div>
+    <button class="btn btn-ghost btn-full" onclick="copyUrl()">📋 Copier le lien</button>
+    <button class="btn btn-ghost btn-full" style="margin-top:8px" onclick="closeDrawer('qrOverlay')">Fermer</button>
+  </div>
+</div>
+
+<script>
+// =====================================================
+// CONFIG & STATE
+// =====================================================
+const ROOMS = 6, BEDS = 2;
+const SIDES = ['homme','femme'];
+
+let cfg = JSON.parse(localStorage.getItem('medcfg') || 'null');
+let currentTab = 'homme';
+let currentResident = localStorage.getItem('medresident') || '';
+let currentStatus = 'stable';
+let editingKey = null; // "side-room-bed"
+let localData = {}; // key -> patient object
+let supabase = null;
+let realtimeChannel = null;
+
+// =====================================================
+// INIT
+// =====================================================
+window.addEventListener('load', () => {
+  updateDate();
+  setInterval(updateDate, 60000);
+  if (!cfg || !cfg.url || !cfg.key || !cfg.pin) {
+    // First time: show setup
+    document.getElementById('lockScreen').style.display = 'none';
+    showSetup();
+  }
+  // lock screen shown by default
+});
+
+function updateDate() {
+  const now = new Date();
+  // nothing needed externally
+}
+
+// =====================================================
+// PIN
+// =====================================================
+let pinBuffer = '';
+
+function pinPress(d) {
+  if (d === '') return;
+  if (pinBuffer.length >= 4) return;
+  pinBuffer += d;
+  updatePinDots();
+  if (pinBuffer.length === 4) {
+    setTimeout(checkPin, 100);
+  }
+}
+function pinDel() {
+  pinBuffer = pinBuffer.slice(0,-1);
+  updatePinDots();
+  document.getElementById('pinError').textContent = '';
+}
+function updatePinDots() {
+  for (let i=0;i<4;i++) {
+    document.getElementById('d'+i).classList.toggle('filled', i < pinBuffer.length);
+  }
+}
+function checkPin() {
+  if (!cfg || !cfg.pin) {
+    document.getElementById('pinError').textContent = 'Aucune configuration. Veuillez configurer d\'abord.';
+    pinBuffer = ''; updatePinDots();
+    return;
+  }
+  if (pinBuffer === String(cfg.pin)) {
+    document.getElementById('lockScreen').style.display = 'none';
+    startApp();
+  } else {
+    document.getElementById('pinError').textContent = 'Code incorrect. Réessayer.';
+    pinBuffer = ''; updatePinDots();
+    // shake
+    document.querySelector('.lock-card').style.animation = 'none';
+    setTimeout(() => document.querySelector('.lock-card').style.animation = '', 10);
+  }
+}
+
+// =====================================================
+// SETUP
+// =====================================================
+function showSetup() {
+  document.getElementById('setupScreen').style.display = 'flex';
+  if (cfg) {
+    if (cfg.url) document.getElementById('cfgUrl').value = cfg.url;
+    if (cfg.key) document.getElementById('cfgKey').value = cfg.key;
+    if (cfg.pin) document.getElementById('cfgPin').value = cfg.pin;
+    if (cfg.service) document.getElementById('cfgService').value = cfg.service;
+  }
+}
+function cancelSetup() {
+  document.getElementById('setupScreen').style.display = 'none';
+  if (!cfg) {
+    document.getElementById('lockScreen').style.display = 'flex';
+  }
+}
+function saveSetup() {
+  const url = document.getElementById('cfgUrl').value.trim();
+  const key = document.getElementById('cfgKey').value.trim();
+  const pin = document.getElementById('cfgPin').value.trim();
+  const service = document.getElementById('cfgService').value.trim();
+  if (!url || !key) { alert('URL et clé Supabase requis.'); return; }
+  if (!pin || pin.length !== 4) { alert('PIN de 4 chiffres requis.'); return; }
+  cfg = { url, key, pin, service };
+  localStorage.setItem('medcfg', JSON.stringify(cfg));
+  document.getElementById('setupScreen').style.display = 'none';
+  document.getElementById('lockScreen').style.display = 'none';
+  startApp();
+}
+function copySql() {
+  navigator.clipboard.writeText(document.getElementById('sqlCode').innerText)
+    .then(() => alert('SQL copié !'));
+}
+
+// =====================================================
+// APP START
+// =====================================================
+function startApp() {
+  document.getElementById('app').style.display = 'flex';
+  document.getElementById('appService').textContent = cfg.service || 'Service Hospitalier';
+  document.getElementById('residentLabel').textContent = currentResident || 'Définir résident';
+  initSupabase();
+}
+
+// =====================================================
+// SUPABASE
+// =====================================================
+function initSupabase() {
+  setSyncState('syncing', 'Connexion à Supabase…');
+
+  // Dynamically load Supabase JS
+  const script = document.createElement('script');
+  script.src = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js';
+  script.onload = () => connectSupabase();
+  script.onerror = () => {
+    setSyncState('offline', 'Hors ligne — données locales uniquement');
+    renderAll();
+  };
+  document.head.appendChild(script);
+}
+
+function connectSupabase() {
+  try {
+    supabase = window.supabase.createClient(cfg.url, cfg.key);
+    loadAllPatients();
+    subscribeRealtime();
+  } catch(e) {
+    setSyncState('offline', 'Erreur connexion Supabase');
+    renderAll();
+  }
+}
+
+async function loadAllPatients() {
+  try {
+    const { data, error } = await supabase.from('patients').select('*');
+    if (error) throw error;
+    localData = {};
+    data.forEach(row => {
+      localData[row.id] = row.data;
+    });
+    setSyncState('online', 'Synchronisé · ' + new Date().toLocaleTimeString('fr-FR', {hour:'2-digit',minute:'2-digit'}));
+    renderAll();
+  } catch(e) {
+    setSyncState('offline', 'Erreur chargement : ' + e.message);
+    renderAll();
+  }
+}
+
+function subscribeRealtime() {
+  if (realtimeChannel) supabase.removeChannel(realtimeChannel);
+  realtimeChannel = supabase
+    .channel('patients-changes')
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'patients' }, (payload) => {
+      handleRealtimeChange(payload);
+    })
+    .subscribe((status) => {
+      if (status === 'SUBSCRIBED') {
+        setSyncState('online', 'En direct ✓');
+      }
+    });
+}
+
+function handleRealtimeChange(payload) {
+  const { eventType, new: n, old: o } = payload;
+  if (eventType === 'DELETE') {
+    delete localData[o.id];
+  } else if (n) {
+    localData[n.id] = n.data;
+  }
+  setSyncState('online', 'Mis à jour · ' + new Date().toLocaleTimeString('fr-FR', {hour:'2-digit',minute:'2-digit'}));
+  renderAll();
+
+  // Close drawer if this bed was being edited by someone else
+  if (editingKey && payload.new) {
+    const [s,r,b] = editingKey.split('-');
+    const id = `${s}-${r}-${b}`;
+    if (payload.new.id === id && document.getElementById('patOverlay').classList.contains('active')) {
+      // refresh form silently
+    }
+  }
+}
+
+async function upsertPatient(side, room, bed, patData) {
+  const id = `${side}-${room}-${bed}`;
+  setSyncState('syncing', 'Sauvegarde…');
+  try {
+    const { error } = await supabase.from('patients').upsert({
+      id, side, room, bed, data: patData, updated_at: new Date().toISOString()
+    });
+    if (error) throw error;
+    localData[id] = patData;
+    setSyncState('online', 'Sauvegardé ✓ · ' + new Date().toLocaleTimeString('fr-FR', {hour:'2-digit',minute:'2-digit'}));
+  } catch(e) {
+    // fallback local
+    localData[id] = patData;
+    setSyncState('offline', 'Sauvegardé localement (hors ligne)');
+  }
+}
+
+async function deletePatientDB(side, room, bed) {
+  const id = `${side}-${room}-${bed}`;
+  delete localData[id];
+  if (!supabase) return;
+  try {
+    await supabase.from('patients').delete().eq('id', id);
+    setSyncState('online', 'Supprimé ✓');
+  } catch(e) {
+    setSyncState('offline', 'Supprimé localement');
+  }
+}
+
+function setSyncState(state, text) {
+  const dot = document.getElementById('syncDot');
+  const txt = document.getElementById('syncText');
+  dot.className = 'sync-dot ' + state;
+  txt.textContent = text;
+}
+
+function getPatient(side, room, bed) {
+  return localData[`${side}-${room}-${bed}`] || null;
+}
+
+// =====================================================
+// RENDER
+// =====================================================
+function switchTab(side) {
+  currentTab = side;
+  document.getElementById('tabH').classList.toggle('active', side === 'homme');
+  document.getElementById('tabF').classList.toggle('active', side === 'femme');
+  renderAll();
+}
+
+function renderAll() {
+  renderStats();
+  renderRooms();
+}
+
+function renderStats() {
+  let total=0, occ=0, stable=0, surv=0, crit=0;
+  SIDES.forEach(s => {
+    for(let r=1;r<=ROOMS;r++) for(let b=1;b<=BEDS;b++) {
+      total++;
+      const p = getPatient(s,r,b);
+      if(p){ occ++;
+        if(p.statut==='stable') stable++;
+        else if(p.statut==='surv') surv++;
+        else if(p.statut==='critique') crit++;
+      }
+    }
+  });
+  document.getElementById('statsRow').innerHTML = `
+    <div class="stat-chip"><span class="sdot" style="background:var(--muted)"></span>Lits: ${total}</div>
+    <div class="stat-chip"><span class="sdot" style="background:var(--accent)"></span>Occupés: ${occ}</div>
+    <div class="stat-chip"><span class="sdot" style="background:var(--green)"></span>Stables: ${stable}</div>
+    <div class="stat-chip"><span class="sdot" style="background:var(--orange)"></span>Surv.: ${surv}</div>
+    <div class="stat-chip"><span class="sdot" style="background:var(--red)"></span>Critiques: ${crit}</div>
+  `;
+}
+
+function renderRooms() {
+  const s = currentTab;
+  let html = '<div class="rooms-grid">';
+  for(let r=1;r<=ROOMS;r++) {
+    let occ=0;
+    for(let b=1;b<=BEDS;b++) if(getPatient(s,r,b)) occ++;
+    html += `<div class="room-card">
+      <div class="room-hdr ${s}">
+        <span class="room-num">Chambre ${r}</span>
+        <span class="room-occ">${occ}/${BEDS}</span>
+      </div>
+      <div class="beds">`;
+    for(let b=1;b<=BEDS;b++) {
+      const p = getPatient(s,r,b);
+      if(p) {
+        const sc = p.statut==='stable'?'var(--green)':p.statut==='surv'?'var(--orange)':'var(--red)';
+        const last = p.evolutions&&p.evolutions.length ? p.evolutions[p.evolutions.length-1] : null;
+        html += `<div class="bed occupied ${s}" onclick="openPat('${s}',${r},${b})">
+          <div class="bed-top">
+            <span class="bed-label">LIT ${b}</span>
+            <span class="bed-status" style="background:${sc}"></span>
+          </div>
+          <div class="bed-name">${p.nom||'—'}</div>
+          <div class="bed-info">${p.age?p.age+' ans':''} ${p.dossier?'· #'+p.dossier:''}</div>
+          <div class="bed-diag">${p.diagnostic||''}</div>
+          ${last?`<div style="font-size:10px;color:var(--muted);margin-top:3px;font-style:italic">${fmtShort(last.date)} · ${last.text.substring(0,40)}${last.text.length>40?'…':''}</div>`:''}
+        </div>`;
+      } else {
+        html += `<div class="bed empty" onclick="openNewPat('${s}',${r},${b})">
+          <div class="bed-top"><span class="bed-label">LIT ${b}</span></div>
+          <div class="bed-empty-lbl">+ Admettre</div>
+        </div>`;
+      }
+    }
+    html += `</div></div>`;
+  }
+  html += '</div>';
+  document.getElementById('scrollContent').innerHTML = html;
+}
+
+// =====================================================
+// DATES
+// =====================================================
+function todayISO() { return new Date().toISOString().split('T')[0]; }
+function fmtShort(d) {
+  if(!d) return '';
+  return new Date(d).toLocaleDateString('fr-FR',{day:'2-digit',month:'2-digit'});
+}
+function fmtFull(d) {
+  if(!d) return '';
+  return new Date(d).toLocaleDateString('fr-FR',{weekday:'short',day:'numeric',month:'short',year:'numeric'});
+}
+
+// =====================================================
+// PATIENT DRAWER
+// =====================================================
+function openNewPat(side, room, bed) {
+  editingKey = `${side}-${room}-${bed}`;
+  currentStatus = 'stable';
+  document.getElementById('fNom').value = '';
+  document.getElementById('fAge').value = '';
+  document.getElementById('fDossier').value = '';
+  document.getElementById('fDiag').value = '';
+  document.getElementById('fAtcd').value = '';
+  document.getElementById('fAdmission').value = todayISO();
+  document.getElementById('fTrait').value = '';
+  document.getElementById('evolTxt').value = '';
+  document.getElementById('delPatBtn').style.display = 'none';
+  renderStatusPills();
+  renderEvolList([]);
+  document.getElementById('patTitle').textContent = `Nouveau · Ch.${room} Lit ${bed} (${side==='homme'?'H':'F'})`;
+  document.getElementById('patOverlay').classList.add('active');
+}
+
+function openPat(side, room, bed) {
+  editingKey = `${side}-${room}-${bed}`;
+  const p = getPatient(side, room, bed);
+  if(!p) { openNewPat(side, room, bed); return; }
+  currentStatus = p.statut || 'stable';
+  document.getElementById('fNom').value = p.nom||'';
+  document.getElementById('fAge').value = p.age||'';
+  document.getElementById('fDossier').value = p.dossier||'';
+  document.getElementById('fDiag').value = p.diagnostic||'';
+  document.getElementById('fAtcd').value = p.antecedents||'';
+  document.getElementById('fAdmission').value = p.admission||todayISO();
+  document.getElementById('fTrait').value = p.traitement||'';
+  document.getElementById('evolTxt').value = '';
+  document.getElementById('delPatBtn').style.display = 'block';
+  renderStatusPills();
+  renderEvolList(p.evolutions||[]);
+  document.getElementById('patTitle').textContent = `${p.nom||'Patient'} · Ch.${room} Lit ${bed}`;
+  document.getElementById('patOverlay').classList.add('active');
+}
+
+function setSt(s) {
+  currentStatus = s;
+  renderStatusPills();
+}
+function renderStatusPills() {
+  document.querySelectorAll('.spill').forEach(el => {
+    el.classList.toggle('sel', el.dataset.s === currentStatus);
+  });
+}
+
+function renderEvolList(evols) {
+  const el = document.getElementById('evolList');
+  if(!evols||!evols.length) {
+    el.innerHTML = '<div style="font-size:12px;color:var(--muted);padding:4px 0">Aucune évolution.</div>';
+    return;
+  }
+  el.innerHTML = [...evols].reverse().map((ev,i) => `
+    <div class="evol-item">
+      <div class="evol-meta">
+        <span class="evol-date">📅 ${fmtFull(ev.date)}</span>
+        <div style="display:flex;align-items:center;gap:6px">
+          <span class="evol-res">Dr. ${ev.resident||'—'}</span>
+          <button class="evol-del-btn" onclick="delEvol(${evols.length-1-i})">✕</button>
+        </div>
+      </div>
+      <div class="evol-txt">${ev.text.replace(/\n/g,'<br>')}</div>
+    </div>
+  `).join('');
+}
+
+async function addEvol() {
+  const txt = document.getElementById('evolTxt').value.trim();
+  if(!txt) return;
+  if(!currentResident) { alert('Veuillez définir le résident de garde d\'abord.'); return; }
+  const [side,room,bed] = editingKey.split('-');
+  let p = getPatient(side, room, bed);
+  if(!p) {
+    // save first
+    if(!buildPatientObj()) return;
+    p = buildPatientObj();
+  } else {
+    p = JSON.parse(JSON.stringify(p));
+  }
+  if(!p.evolutions) p.evolutions = [];
+  p.evolutions.push({ date: todayISO(), resident: currentResident, text: txt });
+  await upsertPatient(side, parseInt(room), parseInt(bed), p);
+  document.getElementById('evolTxt').value = '';
+  renderEvolList(p.evolutions);
+}
+
+async function delEvol(idx) {
+  if(!confirm('Supprimer cette évolution ?')) return;
+  const [side,room,bed] = editingKey.split('-');
+  const p = JSON.parse(JSON.stringify(getPatient(side, room, bed)));
+  p.evolutions.splice(idx, 1);
+  await upsertPatient(side, parseInt(room), parseInt(bed), p);
+  renderEvolList(p.evolutions);
+}
+
+function buildPatientObj() {
+  const nom = document.getElementById('fNom').value.trim();
+  if(!nom) { alert('Nom du patient requis.'); return null; }
+  const [side,room,bed] = editingKey.split('-');
+  const existing = getPatient(side,room,bed) || {};
+  return {
+    ...existing,
+    nom,
+    age: document.getElementById('fAge').value,
+    dossier: document.getElementById('fDossier').value.trim(),
+    diagnostic: document.getElementById('fDiag').value.trim(),
+    antecedents: document.getElementById('fAtcd').value.trim(),
+    admission: document.getElementById('fAdmission').value,
+    traitement: document.getElementById('fTrait').value.trim(),
+    statut: currentStatus,
+    evolutions: (existing.evolutions || []),
+  };
+}
+
+async function savePat() {
+  const obj = buildPatientObj();
+  if(!obj) return;
+  const [side,room,bed] = editingKey.split('-');
+  await upsertPatient(side, parseInt(room), parseInt(bed), obj);
+  closeDrawer('patOverlay');
+  renderAll();
+}
+
+async function deletePat() {
+  const [side,room,bed] = editingKey.split('-');
+  const p = getPatient(side,room,bed);
+  if(!confirm(`Libérer le lit ${bed} Chambre ${room} — ${p?p.nom:''}?`)) return;
+  await deletePatientDB(side, room, bed);
+  closeDrawer('patOverlay');
+  renderAll();
+}
+
+// =====================================================
+// RESIDENT
+// =====================================================
+function openResidentDrawer() {
+  document.getElementById('resName').value = currentResident;
+  document.getElementById('resOverlay').classList.add('active');
+}
+function saveResident() {
+  currentResident = document.getElementById('resName').value.trim();
+  localStorage.setItem('medresident', currentResident);
+  document.getElementById('residentLabel').textContent = currentResident || 'Définir résident';
+  closeDrawer('resOverlay');
+}
+
+// =====================================================
+// QR CODE
+// =====================================================
+function showQR() {
+  const url = window.location.href.split('?')[0].split('#')[0];
+  document.getElementById('qrUrl').textContent = url;
+  const container = document.getElementById('qrContainer');
+  container.innerHTML = '';
+  try {
+    new QRCode(container, {
+      text: url, width: 200, height: 200,
+      colorDark: '#00b4d8', colorLight: '#1e2d3d',
+      correctLevel: QRCode.CorrectLevel.H
+    });
+  } catch(e) {
+    container.innerHTML = '<div style="color:var(--muted);font-size:13px">QR non disponible — copier le lien ci-dessous</div>';
+  }
+  document.getElementById('qrOverlay').classList.add('active');
+}
+function copyUrl() {
+  const url = document.getElementById('qrUrl').textContent;
+  navigator.clipboard.writeText(url).then(() => alert('Lien copié !'));
+}
+
+// =====================================================
+// DRAWER UTILS
+// =====================================================
+function closeDrawer(id) {
+  document.getElementById(id).classList.remove('active');
+}
+function overlayClose(e, id) {
+  if(e.target === document.getElementById(id)) closeDrawer(id);
+}
+
+// =====================================================
+// PWA SERVICE WORKER
+// =====================================================
+if('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+</body>
+</html>
